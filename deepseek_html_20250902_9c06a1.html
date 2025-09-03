@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国語声調識別テスト</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 32px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        .section {
+            display: none;
+            padding: 20px;
+        }
+        #intro {
+            display: block;
+            text-align: center;
+        }
+        .welcome-text {
+            margin-bottom: 30px;
+            font-size: 17px;
+            color: #555;
+            line-height: 1.8;
+        }
+        input[type="text"] {
+            width: 300px;
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            margin: 20px 0;
+            transition: all 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 17px;
+            transition: all 0.3s;
+            margin: 12px 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        #play-btn {
+            background: #e74c3c;
+            margin-bottom: 25px;
+            padding: 14px 30px;
+            font-size: 18px;
+        }
+        #play-btn:hover {
+            background: #c0392b;
+        }
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 25px;
+        }
+        .option-btn {
+            padding: 18px;
+            background: #2c3e50;
+            color: white;
+            border: 2px solid #2c3e50;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .option-btn:hover {
+            background: #1a2530;
+            transform: scale(1.03);
+        }
+        .progress {
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            margin: 25px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(to right, #2ecc71, #27ae60);
+            width: 0%;
+            transition: width 0.5s;
+        }
+        .result-item {
+            margin: 18px 0;
+            padding: 18px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+        .correct {
+            border-left: 6px solid #2ecc71;
+        }
+        .incorrect {
+            border-left: 6px solid #e74c3c;
+        }
+        .word {
+            font-weight: bold;
+            font-size: 20px;
+            margin-right: 12px;
+        }
+        .pinyin {
+            color: #7f8c8d;
+            font-style: italic;
+            font-size: 16px;
+        }
+        #score {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 25px 0;
+            text-align: center;
+        }
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            flex: 1;
+            margin: 0 12px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        .stat-label {
+            color: #7f8c8d;
+            margin-top: 8px;
+            font-size: 16px;
+        }
+        .qrcode-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            text-align: center;
+        }
+        .qrcode-container h3 {
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        #qrcode {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto;
+        }
+        .qrcode-trigger {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3498db;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1001;
+            font-size: 24px;
+        }
+        @media (max-width: 600px) {
+            .options {
+                grid-template-columns: 1fr;
+            }
+            .stats {
+                flex-direction: column;
+            }
+            .stat-box {
+                margin: 12px 0;
+            }
+            input[type="text"] {
+                width: 100%;
+            }
+            .qrcode-container {
+                bottom: 10px;
+                right: 10px;
+                padding: 8px;
+            }
+            #qrcode {
+                width: 80px;
+                height: 80px;
+            }
+        }
+        .header-icon {
+            text-align: center;
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-icon">🗣️</div>
+        <h1>中国語声調識別テスト</h1>
+        
+        <div id="intro" class="section">
+            <div class="welcome-text">
+                <p>中国語声調識別テストへようこそ！このテストは、中国語の4つの声調を識別する能力を評価します。</p>
+                <p>テストは47の単語で構成されています。各単語が読み上げられた後、聞こえた声調の組み合わせを選択してください。</p>
+                <p>テストを開始する前に、お名前を入力してください：</p>
+            </div>
+            <input type="text" id="username" placeholder="お名前を入力">
+            <button id="start-btn">テストを開始</button>
+        </div>
+        
+        <div id="test" class="section">
+            <h2>問題 <span id="current">1</span> / <span id="total">47</span></h2>
+            <div class="progress">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <button id="play-btn">単語を再生</button>
+            <div class="options">
+                <button class="option-btn" data-value="1+1">1声 + 1声</button>
+                <button class="option-btn" data-value="1+2">1声 + 2声</button>
+                <button class="option-btn" data-value="1+3">1声 + 3声</button>
+                <button class="option-btn" data-value="1+4">1声 + 4声</button>
+            </div>
+        </div>
+        
+        <div id="results" class="section">
+            <h2>テスト結果 - <span id="result-name"></span></h2>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-number" id="correct-answers">0</div>
+                    <div class="stat-label">正解数</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="total-questions">47</div>
+                    <div class="stat-label">総問題数</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="accuracy">0%</div>
+                    <div class="stat-label">正答率</div>
+                </div>
+            </div>
+            <div id="score"></div>
+            <h3>回答詳細：</h3>
+            <div id="answers-detail"></div>
+            <button id="restart-btn">テストを再開</button>
+        </div>
+    </div>
+
+    <!-- 二维码容器 -->
+    <div class="qrcode-container" style="display: none;">
+        <h3>QRコードで共有</h3>
+        <div id="qrcode"></div>
+    </div>
+    
+    <!-- 二维码触发按钮 -->
+    <div class="qrcode-trigger" id="qrcode-trigger">QR</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 测试数据
+            const words = [
+                {word: "天空", pinyin: "tiān kōng", tone: "1+1", japanese: "天空"},
+                {word: "关心", pinyin: "guān xīn", tone: "1+1", japanese: "関心"},
+                {word: "出发", pinyin: "chū fā", tone: "1+1", japanese: "出発"},
+                {word: "声音", pinyin: "shēng yīn", tone: "1+1", japanese: "声音"},
+                {word: "交通", pinyin: "jiāo tōng", tone: "1+1", japanese: "交通"},
+                {word: "青春", pinyin: "qīng chūn", tone: "1+1", japanese: "青春"},
+                {word: "司机", pinyin: "sī jī", tone: "1+1", japanese: "運転手"},
+                {word: "飞机", pinyin: "fēi jī", tone: "1+1", japanese: "飛行機"},
+                {word: "专家", pinyin: "zhuān jiā", tone: "1+1", japanese: "専門家"},
+                {word: "新鲜", pinyin: "xīn xiān", tone: "1+1", japanese: "新鮮"},
+                {word: "中国", pinyin: "zhōng guó", tone: "1+2", japanese: "中国"},
+                {word: "安全", pinyin: "ān quán", tone: "1+2", japanese: "安全"},
+                {word: "发明", pinyin: "fā míng", tone: "1+2", japanese: "発明"},
+                {word: "家庭", pinyin: "jiā tíng", tone: "1+2", japanese: "家庭"},
+                {word: "支持", pinyin: "zhī chí", tone: "1+2", japanese: "支持"},
+                {word: "青年", pinyin: "qīng nián", tone: "1+2", japanese: "青年"},
+                {word: "经营", pinyin: "jīng yíng", tone: "1+2", japanese: "経営"},
+                {word: "资源", pinyin: "zī yuán", tone: "1+2", japanese: "資源"},
+                {word: "星球", pinyin: "xīng qiú", tone: "1+2", japanese: "星球"},
+                {word: "新闻", pinyin: "xīn wén", tone: "1+2", japanese: "ニュース"},
+                {word: "生产", pinyin: "shēng chǎn", tone: "1+3", japanese: "生産"},
+                {word: "思想", pinyin: "sī xiǎng", tone: "1+3", japanese: "思想"},
+                {word: "根本", pinyin: "gēn běn", tone: "1+3", japanese: "根本"},
+                {word: "欣赏", pinyin: "xīn shǎng", tone: "1+3", japanese: "鑑賞"},
+                {word: "观点", pinyin: "guān diǎn", tone: "1+3", japanese: "観点"},
+                {word: "相反", pinyin: "xiāng fǎn", tone: "1+3", japanese: "相反"},
+                {word: "包裹", pinyin: "bāo guǒ", tone: "1+3", japanese: "小包"},
+                {word: "精彩", pinyin: "jīng cǎi", tone: "1+3", japanese: "素晴らしい"},
+                {word: "工厂", pinyin: "gōng chǎng", tone: "1+3", japanese: "工場"},
+                {word: "争取", pinyin: "zhēng qǔ", tone: "1+3", japanese: "争取"},
+                {word: "工作", pinyin: "gōng zuò", tone: "1+4", japanese: "仕事"},
+                {word: "需要", pinyin: "xū yào", tone: "1+4", japanese: "必要"},
+                {word: "方面", pinyin: "fāng miàn", tone: "1+4", japanese: "方面"},
+                {word: "希望", pinyin: "xī wàng", tone: "1+4", japanese: "希望"},
+                {word: "经济", pinyin: "jīng jì", tone: "1+4", japanese: "経済"},
+                {word: "根据", pinyin: "gēn jù", tone: "1+4", japanese: "根拠"},
+                {word: "经验", pinyin: "jīng yàn", tone: "1+4", japanese: "経験"},
+                {word: "高兴", pinyin: "gāo xìng", tone: "1+4", japanese: "嬉しい"},
+                {word: "真正", pinyin: "zhēn zhèng", tone: "1+4", japanese: "真の"},
+                {word: "天气", pinyin: "tiān qì", tone: "1+4", japanese: "天気"},
+                {word: "青木", pinyin: "qīng mù", tone: "1+4", japanese: "青木"},
+                {word: "沟次", pinyin: "gōu cì", tone: "1+4", japanese: "溝次"},
+                {word: "优依", pinyin: "yōu yī", tone: "1+1", japanese: "優依"},
+                {word: "伊藤", pinyin: "yī téng", tone: "1+2", japanese: "伊藤"},
+                {word: "优名", pinyin: "yōu míng", tone: "1+2", japanese: "優名"},
+                {word: "萩原", pinyin: "qiū yuán", tone: "1+2", japanese: "萩原"},
+                {word: "川口", pinyin: "chuān kǒu", tone: "1+3", japanese: "川口"}
+            ];
+
+            // DOM元素
+            const introSection = document.getElementById('intro');
+            const testSection = document.getElementById('test');
+            const resultsSection = document.getElementById('results');
+            const usernameInput = document.getElementById('username');
+            const startBtn = document.getElementById('start-btn');
+            const playBtn = document.getElementById('play-btn');
+            const optionBtns = document.querySelectorAll('.option-btn');
+            const currentElement = document.getElementById('current');
+            const totalElement = document.getElementById('total');
+            const progressBar = document.getElementById('progress-bar');
+            const resultName = document.getElementById('result-name');
+            const correctAnswersElement = document.getElementById('correct-answers');
+            const totalQuestionsElement = document.getElementById('total-questions');
+            const accuracyElement = document.getElementById('accuracy');
+            const scoreElement = document.getElementById('score');
+            const answersDetailElement = document.getElementById('answers-detail');
+            const restartBtn = document.getElementById('restart-btn');
+            const qrcodeContainer = document.querySelector('.qrcode-container');
+            const qrcodeTrigger = document.getElementById('qrcode-trigger');
+
+            // 测试状态
+            let currentQuestion = 0;
+            let userAnswers = [];
+            let correctCount = 0;
+            let shuffledWords = [];
+
+            // 初始化测试
+            totalElement.textContent = words.length;
+            
+            // 生成二维码
+            function generateQRCode() {
+                const currentUrl = window.location.href;
+                document.getElementById('qrcode').innerHTML = '';
+                new QRCode(document.getElementById('qrcode'), {
+                    text: currentUrl,
+                    width: 100,
+                    height: 100
+                });
+            }
+            
+            // 显示/隐藏二维码
+            qrcodeTrigger.addEventListener('click', function() {
+                if (qrcodeContainer.style.display === 'none') {
+                    generateQRCode();
+                    qrcodeContainer.style.display = 'block';
+                } else {
+                    qrcodeContainer.style.display = 'none';
+                }
+            });
+
+            // 开始测试
+            startBtn.addEventListener('click', function() {
+                const username = usernameInput.value.trim();
+                if (username === '') {
+                    alert('お名前を入力してください');
+                    return;
+                }
+                
+                // 随机打乱单词顺序
+                shuffledWords = [...words];
+                shuffleArray(shuffledWords);
+                
+                introSection.style.display = 'none';
+                testSection.style.display = 'block';
+                resultName.textContent = username;
+                
+                loadQuestion();
+            });
+
+            // 播放单词发音
+            playBtn.addEventListener('click', function() {
+                speakWord(shuffledWords[currentQuestion].word);
+            });
+
+            // 选项按钮点击事件
+            optionBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const selectedTone = this.getAttribute('data-value');
+                    const isCorrect = selectedTone === shuffledWords[currentQuestion].tone;
+                    
+                    userAnswers.push({
+                        word: shuffledWords[currentQuestion].word,
+                        pinyin: shuffledWords[currentQuestion].pinyin,
+                        selectedTone: selectedTone,
+                        correctTone: shuffledWords[currentQuestion].tone,
+                        isCorrect: isCorrect
+                    });
+                    
+                    if (isCorrect) {
+                        correctCount++;
+                    }
+                    
+                    // 下一题或结束测试
+                    currentQuestion++;
+                    if (currentQuestion < shuffledWords.length) {
+                        loadQuestion();
+                    } else {
+                        showResults();
+                    }
+                });
+            });
+
+            // 重新开始测试
+            restartBtn.addEventListener('click', function() {
+                currentQuestion = 0;
+                userAnswers = [];
+                correctCount = 0;
+                
+                resultsSection.style.display = 'none';
+                introSection.style.display = 'block';
+                
+                usernameInput.value = '';
+            });
+
+            // 加载问题
+            function loadQuestion() {
+                currentElement.textContent = currentQuestion + 1;
+                const progress = ((currentQuestion) / shuffledWords.length) * 100;
+                progressBar.style.width = progress + '%';
+            }
+
+            // 显示结果
+            function showResults() {
+                testSection.style.display = 'none';
+                resultsSection.style.display = 'block';
+                
+                const accuracy = (correctCount / shuffledWords.length * 100).toFixed(1);
+                
+                correctAnswersElement.textContent = correctCount;
+                totalQuestionsElement.textContent = shuffledWords.length;
+                accuracyElement.textContent = accuracy + '%';
+                
+                // 生成评分消息
+                let scoreMessage = '';
+                if (accuracy >= 90) {
+                    scoreMessage = '素晴らしい！あなたの声調識別能力は非常に優れています！';
+                } else if (accuracy >= 70) {
+                    scoreMessage = 'よくできました！あなたの声調識別能力は良好です！';
+                } else if (accuracy >= 50) {
+                    scoreMessage = '良いです！さらに練習すればもっと上達します！';
+                } else {
+                    scoreMessage = 'もう少し練習が必要です。頑張ってください！';
+                }
+                
+                scoreElement.textContent = `正答率: ${accuracy}% - ${scoreMessage}`;
+                
+                // 显示答题详情
+                answersDetailElement.innerHTML = '';
+                userAnswers.forEach((answer, index) => {
+                    const answerItem = document.createElement('div');
+                    answerItem.className = `result-item ${answer.isCorrect ? 'correct' : 'incorrect'}`;
+                    
+                    answerItem.innerHTML = `
+                        <div>
+                            <span class="word">${answer.word}</span>
+                            <span class="pinyin">${answer.pinyin}</span>
+                        </div>
+                        <div>あなたの選択: <span class="${answer.isCorrect ? '' : 'highlight'}">${answer.selectedTone}</span></div>
+                        <div>正解: ${answer.correctTone}</div>
+                    `;
+                    
+                    answersDetailElement.appendChild(answerItem);
+                });
+            }
+
+            // 使用Web Speech API朗读单词
+            function speakWord(word) {
+                if ('speechSynthesis' in window) {
+                    // 停止任何当前的语音
+                    window.speechSynthesis.cancel();
+                    
+                    const utterance = new SpeechSynthesisUtterance(word);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 0.7; // 降低语速
+                    utterance.pitch = 1.1; // 稍微提高音调，使声调更明显
+                    utterance.volume = 1; // 最大音量
+                    
+                    // 设置中文发音人（如果可用）
+                    const voices = speechSynthesis.getVoices();
+                    const chineseVoice = voices.find(voice => 
+                        voice.lang.includes('zh') || voice.lang.includes('cmn'));
+                    
+                    if (chineseVoice) {
+                        utterance.voice = chineseVoice;
+                    }
+                    
+                    speechSynthesis.speak(utterance);
+                } else {
+                    alert('お使いのブラウザは音声合成APIをサポートしていません');
+                }
+            }
+
+            // 数组随机排序函数
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            // 初始化语音合成API
+            if ('speechSynthesis' in window) {
+                // 某些浏览器需要这个来加载语音列表
+                speechSynthesis.getVoices();
+            }
+        });
+    </script>
+</body>
+</html>
